@@ -12,29 +12,32 @@ from keyboard import decision_keyboard, done_keyboard
 # Read settings and validate bot token
 SETTINGS = get_settings()
 
+
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    # Use chat object to allow for callbacks
+    chat = update.effective_chat
     fx: FrameXClient = context.application.bot_data["fx"]
-    video = SETTINGS.default_video
+    video = context.user_data.get("video", SETTINGS.default_video)
 
     try:
         vm = await fx.get_video(video)
     except Exception as e:
-        await update.message.reply_text(f"Error loading video: {e!r}")
+        await chat.send_message(f"Error loading video: {e!r}")
         return
 
-    await update.message.reply_text(
+    await chat.send_message(
         "Let's find the *first* frame where the rocket has launched.\n"
         f"Video: {video}\n"
         f"Total frames: {vm.frames} @ {vm.fps:.3f} fps"
     )
 
     # Invariant: left is a definite 'No', right is earliest possible 'Yes'
-    left = -1               # virtual "No before first frame"
-    right = vm.frames - 1   # last real frame index
+    left = -1  # virtual "No before first frame"
+    right = vm.frames - 1  # last real frame index
 
     await query_frame(update, context, video, left, right)
 
-    
+
 async def videodata(update: Update, context: ContextTypes.DEFAULT_TYPE):
     fx: FrameXClient = context.application.bot_data["fx"]
     try:
@@ -50,6 +53,7 @@ async def videodata(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_markdown(msg, disable_web_page_preview=True)
     except Exception as e:
         await update.message.reply_text(f"Error fetching metadata: {e!r}")
+
 
 async def get_frame(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Send a specific frame as a JPEG. Usage: /frame 34000"""
@@ -90,7 +94,14 @@ async def get_frame(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except Exception as e:
         await update.message.reply_text(f"Error fetching frame {idx}: {e!r}")
 
-async def query_frame(update: Update, context: ContextTypes.DEFAULT_TYPE, video: str, left: int, right: int) -> None:
+
+async def query_frame(
+    update: Update,
+    context: ContextTypes.DEFAULT_TYPE,
+    video: str,
+    left: int,
+    right: int,
+) -> None:
     """Fetch and send midpoint frame with Yes/No buttons."""
     assert right > left, "invalid interval"
     mid = (left + right) // 2
@@ -118,9 +129,11 @@ async def query_frame(update: Update, context: ContextTypes.DEFAULT_TYPE, video:
         reply_markup=decision_keyboard(mid),
     )
 
+
 def is_mid_one(left: int, right: int) -> bool:
     # Done when only one frame remains between known No and Yes → answer is right
     return right - left <= 1
+
 
 async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     q = update.callback_query
@@ -128,7 +141,8 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
     data = q.data or ""
 
     if data == "restart":
-        await start(update, context)
+        context.user_data.clear()
+        await start(update, context)  # (update.effective_chat is present)
         return
 
     if not data.startswith("ans:"):
@@ -187,4 +201,5 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
 
 
 async def restart(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await start(update, context)
+    context.user_data.clear()
+    await start(update, context)  # (update.effective_chat is present)
