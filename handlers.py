@@ -7,7 +7,7 @@ from telegram.ext import ContextTypes
 from settings import get_settings
 from framex_client import FrameXClient
 from framex_client import FrameXClient
-from keyboard import decision_keyboard
+from keyboard import decision_keyboard, done_keyboard
 
 # Read settings and validate bot token
 SETTINGS = get_settings()
@@ -183,7 +183,8 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
         return
 
     # Continue the search
-    await query_frame(q, context, video, left, right)
+    await query_frame(update, context, video, left, right)
+
 
 async def restart(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await start(update, context)
