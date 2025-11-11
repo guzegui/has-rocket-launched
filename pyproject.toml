@@ -7,6 +7,7 @@ dependencies = [
   "httpx>=0.27",
   "python-dotenv>=1.0",
 ]
+packages = [{ include = "rocketbot", from = "src" }]
 
 [build-system]
 requires = ["setuptools>=68"]
