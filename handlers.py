@@ -13,8 +13,27 @@ from keyboard import decision_keyboard
 SETTINGS = get_settings()
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    fx: FrameXClient = context.application.bot_data["fx"]
+    video = SETTINGS.default_video
 
-    await update.message.reply_text("It's aliiiiive!")
+    try:
+        vm = await fx.get_video(video)
+    except Exception as e:
+        await update.message.reply_text(f"Error loading video: {e!r}")
+        return
+
+    await update.message.reply_text(
+        "Let's find the *first* frame where the rocket has launched.\n"
+        f"Video: {video}\n"
+        f"Total frames: {vm.frames} @ {vm.fps:.3f} fps"
+    )
+
+    # Invariant: left is a definite 'No', right is earliest possible 'Yes'
+    left = -1               # virtual "No before first frame"
+    right = vm.frames - 1   # last real frame index
+
+    await query_frame(update, context, video, left, right)
+
     
 async def videodata(update: Update, context: ContextTypes.DEFAULT_TYPE):
     fx: FrameXClient = context.application.bot_data["fx"]
@@ -98,3 +117,73 @@ async def query_frame(update: Update, context: ContextTypes.DEFAULT_TYPE, video:
         ),
         reply_markup=decision_keyboard(mid),
     )
+
+def is_mid_one(left: int, right: int) -> bool:
+    # Done when only one frame remains between known No and Yes → answer is right
+    return right - left <= 1
+
+async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    q = update.callback_query
+    await q.answer()
+    data = q.data or ""
+
+    if data == "restart":
+        await start(update, context)
+        return
+
+    if not data.startswith("ans:"):
+        await q.edit_message_caption(caption="Unexpected action.", reply_markup=None)
+        return
+
+    try:
+        _, answer, mid_str = data.split(":")
+        mid = int(mid_str)
+    except Exception:
+        await q.edit_message_caption(caption="Bad callback payload.", reply_markup=None)
+        return
+
+    video = context.user_data.get("video", SETTINGS.default_video)
+    left = int(context.user_data.get("left", -1))
+    right = int(context.user_data.get("right", -1))
+    saved_mid = int(context.user_data.get("mid", -1))
+
+    # Ignore taps from old messages
+    if mid != saved_mid:
+        return
+
+    # Bisection update
+    if answer == "yes":
+        right = mid
+    else:
+        left = mid
+
+    context.user_data["left"] = left
+    context.user_data["right"] = right
+
+    if is_mid_one(left, right):
+        # Found the first 'Yes' frame = right
+        fx: FrameXClient = context.application.bot_data["fx"]
+        try:
+            img = await fx.get_frame_bytes(video, right)
+            await q.message.reply_photo(
+                photo=img,
+                caption=(
+                    f"✅ Found it!\n"
+                    f"First launch frame: {right}\n"
+                    f"Video: {video}\n\n"
+                    "Use /start to run again, /frame <n> to fetch any frame, or /meta for info."
+                ),
+                reply_markup=done_keyboard(),
+            )
+        except Exception:
+            await q.message.reply_text(
+                f"✅ Found it! First launch frame: {right}\nVideo: {video}",
+                reply_markup=done_keyboard(),
+            )
+        return
+
+    # Continue the search
+    await query_frame(q, context, video, left, right)
+
+async def restart(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await start(update, context)
