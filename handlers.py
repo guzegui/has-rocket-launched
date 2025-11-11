@@ -7,6 +7,7 @@ from telegram.ext import ContextTypes
 from settings import get_settings
 from framex_client import FrameXClient
 from framex_client import FrameXClient
+from keyboard import decision_keyboard
 
 # Read settings and validate bot token
 SETTINGS = get_settings()
@@ -69,3 +70,31 @@ async def get_frame(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
     except Exception as e:
         await update.message.reply_text(f"Error fetching frame {idx}: {e!r}")
+
+async def query_frame(update: Update, context: ContextTypes.DEFAULT_TYPE, video: str, left: int, right: int) -> None:
+    """Fetch and send midpoint frame with Yes/No buttons."""
+    assert right > left, "invalid interval"
+    mid = (left + right) // 2
+
+    # persist session state
+    context.user_data["video"] = video
+    context.user_data["left"] = left
+    context.user_data["right"] = right
+    context.user_data["mid"] = mid
+
+    fx: FrameXClient = context.application.bot_data["fx"]
+    try:
+        img = await fx.get_frame_bytes(video, mid)
+    except Exception as e:
+        await update.effective_chat.send_message(f"Error fetching frame {mid}: {e!r}")
+        return
+
+    await update.effective_chat.send_photo(
+        photo=img,
+        caption=(
+            f"Video: {video}\n"
+            f"Current frame: {mid}\n\n"
+            "Has the rocket launched yet in THIS frame?"
+        ),
+        reply_markup=decision_keyboard(mid),
+    )
