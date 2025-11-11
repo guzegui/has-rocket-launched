@@ -4,10 +4,11 @@ import logging
 from telegram import Update
 from telegram.ext import ContextTypes
 
-from settings import get_settings
-from framex_client import FrameXClient
-from framex_client import FrameXClient
-from keyboard import decision_keyboard, done_keyboard, welcome_keyboard
+from rocketbot.config import get_settings
+from rocketbot.clients.framex_client import FrameXClient
+from rocketbot.clients.framex_client import FrameXClient
+from rocketbot.keyboards import decision_keyboard, done_keyboard
+
 
 # Read settings and validate bot token
 SETTINGS = get_settings()
