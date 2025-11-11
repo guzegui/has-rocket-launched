@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from typing import Optional
 import httpx
+from urllib.parse import quote
+
 
 
 @dataclass(frozen=True)
@@ -35,7 +37,8 @@ class FrameXClient:
 
     async def get_video(self, video_name: str) -> VideoMeta:
         c = await self._client_async()
-        r = await c.get(f"{self.base_url}/video/{video_name}/")
+        name_enc = quote(video_name, safe="") # percent-encoding
+        r = await c.get(f"{self.base_url}/video/{name_enc}/")
         r.raise_for_status()
         d = r.json()
 
@@ -54,6 +57,7 @@ class FrameXClient:
 
     async def get_frame_bytes(self, video_name: str, frame_index: int) -> bytes:
         c = await self._client_async()
-        r = await c.get(f"{self.base_url}/video/{video_name}/frame/{frame_index}/")
+        name_enc = quote(video_name, safe="") # percent-encoding
+        r = await c.get(f"{self.base_url}/video/{name_enc}/frame/{frame_index}/")
         r.raise_for_status()
         return r.content
