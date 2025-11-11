@@ -7,7 +7,7 @@ from telegram.ext import ContextTypes
 from settings import get_settings
 from framex_client import FrameXClient
 from framex_client import FrameXClient
-from keyboard import decision_keyboard, done_keyboard
+from keyboard import decision_keyboard, done_keyboard, welcome_keyboard
 
 # Read settings and validate bot token
 SETTINGS = get_settings()
@@ -16,6 +16,11 @@ SETTINGS = get_settings()
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     # Use chat object to allow for callbacks
     chat = update.effective_chat
+    await chat.send_message(
+        "Welcome to *Rocket Launch Finder*!\n\n"
+        "I'll help you pinpoint the *first* frame where the rocket lifts off. "
+    )
+
     fx: FrameXClient = context.application.bot_data["fx"]
     video = context.user_data.get("video", SETTINGS.default_video)
 
@@ -27,8 +32,8 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     await chat.send_message(
         "Let's find the *first* frame where the rocket has launched.\n"
-        f"Video: {video}\n"
-        f"Total frames: {vm.frames} @ {vm.fps:.3f} fps"
+        f"Video: Falcon Heavy Test Flight | 6/2/2018, Kennedy Space Center,  Florida (USA)\n"
+        f"Total frames: {vm.frames}"
     )
 
     # Invariant: left is a definite 'No', right is earliest possible 'Yes'
@@ -121,11 +126,7 @@ async def query_frame(
 
     await update.effective_chat.send_photo(
         photo=img,
-        caption=(
-            f"Video: {video}\n"
-            f"Current frame: {mid}\n\n"
-            "Has the rocket launched yet in THIS frame?"
-        ),
+        caption=(f"Current frame: {mid}\n\n" "Has the rocket launched yet?"),
         reply_markup=decision_keyboard(mid),
     )
 
@@ -185,7 +186,7 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
                     f"✅ Found it!\n"
                     f"First launch frame: {right}\n"
                     f"Video: {video}\n\n"
-                    "Use /start to run again, /frame <n> to fetch any frame, or /meta for info."
+                    "Use /start to run again, /frame <n> to fetch any frame, or /videodata for info on the video."
                 ),
                 reply_markup=done_keyboard(),
             )

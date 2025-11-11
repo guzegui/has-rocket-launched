@@ -15,3 +15,8 @@ def decision_keyboard(mid: int) -> InlineKeyboardMarkup:
 
 def done_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([[InlineKeyboardButton("Restart", callback_data="restart")]])
+
+def welcome_keyboard():
+    return InlineKeyboardMarkup(
+        [[InlineKeyboardButton("👉 Begin!", callback_data="restart")]]
+    )
