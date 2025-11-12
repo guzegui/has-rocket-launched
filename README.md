@@ -14,6 +14,7 @@ This bot connects to an external FrameX API to process video frame data and dete
 It responds to Telegram commands using long polling (no webhooks needed).
 
 Once deployed, the bot will run the program via the command /start
+
 ---
 
 ## Tech Stack
