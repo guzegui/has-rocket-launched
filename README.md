@@ -86,7 +86,7 @@ INFO | rocketbot.app | Bot starting with long polling...
 
 ## Run with Docker
 
-It can also run as a docker image, which you can then run as a service (ex. systemd) from any machine.
+It can also run as a docker container, which you can then run as a service (ex. systemd) from any machine.
 
 ### 1. Build the image
 
